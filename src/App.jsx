@@ -2,6 +2,51 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Play, Square, SkipBack, SkipForward, ExternalLink, TimerReset } from 'lucide-react'
 import { CONFIG } from './config'
 
+const TOOLTIP_LABELS = {
+  M: 'Tríade maior',
+  m: 'Tríade menor',
+  '°': 'Tríade diminuta',
+  aug: 'Tríade aumentada',
+  M7: 'Tétrade maior com sétima maior',
+  m7: 'Tétrade menor com sétima menor',
+  m7b5: 'Tétrade meio diminuta',
+  'penta m': 'Escala pentatônica menor',
+  'penta M': 'Escala pentatônica maior',
+  'whole ton': 'Escala de tons inteiros',
+  lídio: 'Modo lídio',
+  jônio: 'Modo jônio',
+  mixolídio: 'Modo mixolídio',
+  dórico: 'Modo dórico',
+  eólio: 'Modo eólio',
+  frígio: 'Modo frígio',
+  lócrio: 'Modo lócrio',
+  'm harm': 'Escala menor harmônica',
+  'm melod': 'Escala menor melódica',
+  'dom dim': 'Escala dominante diminuta',
+  cromática: 'Escala cromática'
+}
+
+function getRowTooltip(meta) {
+  const labelDescription = TOOLTIP_LABELS[meta.label] || meta.label
+  return `${meta.group}: ${labelDescription}`
+}
+
+function getRegionTooltip(option, isSelected, isCurrent) {
+  const states = []
+
+  if (isCurrent) {
+    states.push('região atual')
+  }
+
+  if (isSelected) {
+    states.push('incluída no filtro')
+  }
+
+  return states.length
+    ? `Região ${option} (${states.join(', ')})`
+    : `Região ${option}`
+}
+
 function getRandomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min
 }
@@ -369,6 +414,7 @@ export default function App() {
                       selected={isSelected}
                       dimmed={isDimmed}
                       onClick={() => toggleNote(note)}
+                      title={`Filtrar tonalidade ${note}`}
                       style={{ top: 0 }}
                     >
                       {note}
@@ -387,6 +433,7 @@ export default function App() {
                       selected={effectiveFamilies.has(meta.familyId)}
                       dimmed={(selectedFamilies.length > 0 || selectedLabels.length > 0) && !effectiveFamilies.has(meta.familyId)}
                       onClick={() => toggleFamily(meta.familyId)}
+                      title={`Filtrar grupo ${meta.group}`}
                       style={{ gridColumn: 1, gridRow: `${index + 2} / span ${meta.span}`, left: 0 }}
                     >
                       {meta.group}
@@ -400,6 +447,7 @@ export default function App() {
                       selected={effectiveLabels.has(meta.label)}
                       dimmed={(selectedFamilies.length > 0 || selectedLabels.length > 0) && !effectiveLabels.has(meta.label)}
                       onClick={() => toggleLabel(meta.label)}
+                      title={getRowTooltip(meta)}
                     >
                       {meta.label}
                     </RowPill>
@@ -417,6 +465,7 @@ export default function App() {
                           enabled={cell.isEnabled}
                           dimmed={cell.isDimmed}
                           onClick={() => handleCellClick(rowIndex, colIndex)}
+                          title={`${CONFIG.noteHeaders[colIndex]} • ${rowMeta[rowIndex]?.label || '-'} • Região ${state.region}`}
                         >
                           {cell.text}
                         </GridCell>
@@ -454,12 +503,14 @@ function InfoLinkCard({ label, text, href }) {
   )
 }
 
-function TopNotePill({ children, selected = false, dimmed = false, onClick, style }) {
+function TopNotePill({ children, selected = false, dimmed = false, onClick, style, title }) {
   return (
     <button
       type="button"
       onClick={onClick}
       style={style}
+      title={title}
+      aria-label={title}
       className={`h-[32px] min-w-[58px] rounded-2xl border text-sm font-semibold flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all sticky top-0 z-40 ${selected ? 'bg-emerald-300 text-black border-emerald-200' : dimmed ? 'bg-[#0e131a] text-neutral-500 border-white/[0.05] opacity-40' : 'bg-[#0e131a] text-white border-white/10 hover:bg-[#131b24]'}`}
     >
       {children}
@@ -467,11 +518,13 @@ function TopNotePill({ children, selected = false, dimmed = false, onClick, styl
   )
 }
 
-function RowPill({ children, selected = false, dimmed = false, onClick }) {
+function RowPill({ children, selected = false, dimmed = false, onClick, title }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      title={title}
+      aria-label={title}
       className={`h-[24px] w-full rounded-2xl border text-[11px] md:text-xs font-medium flex items-center justify-center text-center px-2 leading-tight shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all bg-[#0e131a] ${selected ? 'border-emerald-200 bg-emerald-300 text-black' : dimmed ? 'border-white/[0.05] text-neutral-500 opacity-45' : 'border-white/10 text-neutral-100 hover:bg-[#131b24]'}`}
     >
       {children}
@@ -479,11 +532,13 @@ function RowPill({ children, selected = false, dimmed = false, onClick }) {
   )
 }
 
-function GroupBlock({ children, selected = false, dimmed = false, onClick, style }) {
+function GroupBlock({ children, selected = false, dimmed = false, onClick, style, title }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      title={title}
+      aria-label={title}
       className={`rounded-[20px] border text-xs md:text-sm font-semibold flex items-center justify-center text-center px-2 leading-tight min-h-[24px] transition-all sticky z-40 bg-[#0e131a] ${selected ? 'border-emerald-200 bg-emerald-300 text-black' : dimmed ? 'border-white/[0.05] text-neutral-500 opacity-45' : 'border-white/10 text-neutral-100 hover:bg-[#131b24]'}`}
       style={style}
     >
@@ -492,11 +547,13 @@ function GroupBlock({ children, selected = false, dimmed = false, onClick, style
   )
 }
 
-function GridCell({ children, active, enabled = false, dimmed = false, onClick }) {
+function GridCell({ children, active, enabled = false, dimmed = false, onClick, title }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      title={title}
+      aria-label={title}
       className={`h-[24px] min-w-[58px] rounded-2xl border text-sm font-bold flex items-center justify-center transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] ${active ? 'border-emerald-200/70 bg-emerald-300 text-black shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_8px_20px_rgba(16,185,129,0.18)] scale-[1.02]' : enabled ? 'border-emerald-400/20 bg-emerald-400/[0.08] text-transparent hover:bg-emerald-400/[0.12]' : dimmed ? 'border-white/[0.04] bg-white/[0.02] text-transparent opacity-22' : 'border-white/[0.06] bg-white/[0.045] text-transparent'} ${dimmed ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       disabled={dimmed}
     >
@@ -518,6 +575,8 @@ function RegionSelector({ region, setRegion, selectedRegions }) {
             <button
               key={option}
               onClick={() => setRegion(option)}
+              title={getRegionTooltip(option, isSelected, isCurrent)}
+              aria-label={getRegionTooltip(option, isSelected, isCurrent)}
               className={`px-2 py-0.5 rounded-xl text-[11px] border transition-all ${isSelected ? 'bg-emerald-300 text-black border-emerald-200' : isCurrent ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/30' : 'bg-white/5 text-neutral-200 border-white/10 hover:bg-white/10'}`}
             >
               {option}
@@ -534,6 +593,7 @@ function IconButton({ children, onClick, title, active = false }) {
     <button
       onClick={onClick}
       title={title}
+      aria-label={title}
       className={`h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 rounded-2xl border flex items-center justify-center transition-all ${active ? 'bg-emerald-300 text-black border-emerald-200 shadow-lg shadow-emerald-500/20 scale-[1.04]' : 'bg-white/5 text-neutral-100 border-white/10 hover:bg-white/10 hover:-translate-y-0.5'}`}
     >
       {children}
@@ -550,6 +610,8 @@ function TimeSelector({ intervalMs, setIntervalMs }) {
           <button
             key={option}
             onClick={() => setIntervalMs(option)}
+            title={`Definir intervalo para ${formatIntervalLabel(option)}`}
+            aria-label={`Definir intervalo para ${formatIntervalLabel(option)}`}
             className={`px-2 py-1 rounded-xl text-[11px] border transition-all ${intervalMs === option ? 'bg-emerald-300 text-black border-emerald-200' : 'bg-white/5 text-neutral-200 border-white/10 hover:bg-white/10'}`}
           >
             {formatIntervalLabel(option)}
