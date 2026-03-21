@@ -1,3 +1,12 @@
+const rowGroups = [
+  { id: '3', group: 'tríades (3 notas)', items: ['M', 'm', '°', 'aug'] },
+  { id: '4', group: 'tétrades (4 notas)', items: ['M7', 'm7', 'm7M', 'm7M5#', 'm7b5'] },
+  { id: '5', group: 'pentas (5 notas)', items: ['penta m', 'penta M'] },
+  { id: '6', group: 'hexa', items: ['whole ton'] },
+  { id: '7', group: '7 notas', items: ['lídio', 'jônio', 'mixolídio', 'dórico', 'eólio', 'frígio', 'lócrio', 'm harm', 'm melod', 'dom dim'] },
+  { id: '12', group: '12 notas', items: ['cromática'] }
+]
+
 export const CONFIG = {
   intervalOptions: [1000, 5000, 10000, 30000, 60000, 150000, 300000, 600000, 900000],
   intervalLabels: {
@@ -11,20 +20,49 @@ export const CONFIG = {
     600000: '10 min',
     900000: '15 min'
   },
-  rows: 21,
+  tooltipLabels: {
+    M: 'Tríade maior',
+    m: 'Tríade menor',
+    '°': 'Tríade diminuta',
+    aug: 'Tríade aumentada',
+    M7: 'Tétrade maior com sétima maior',
+    m7: 'Tétrade menor com sétima menor',
+  m7M: 'Tétrade menor com sétima maior',
+  'm7M5#': 'Tétrade menor com sétima maior e quinta aumentada',
+    m7b5: 'Tétrade meio diminuta',
+    'penta m': 'Escala pentatônica menor',
+    'penta M': 'Escala pentatônica maior',
+    'whole ton': 'Escala de tons inteiros',
+    lídio: 'Modo lídio',
+    jônio: 'Modo jônio',
+    mixolídio: 'Modo mixolídio',
+    dórico: 'Modo dórico',
+    eólio: 'Modo eólio',
+    frígio: 'Modo frígio',
+    lócrio: 'Modo lócrio',
+    'm harm': 'Escala menor harmônica',
+    'm melod': 'Escala menor melódica',
+    'dom dim': 'Escala dominante diminuta',
+    cromática: 'Escala cromática'
+  },
+  tooltipText: {
+    rowFormat: '{group}: {label}',
+    noteFilter: 'Filtrar tonalidade {note}',
+    groupFilter: 'Filtrar grupo {group}',
+    regionBase: 'Região {region}',
+    regionCurrent: 'região atual',
+    regionSelected: 'incluída no filtro',
+    intervalSet: 'Definir intervalo para {interval}',
+    gridCell: '{note} • {label} • Região {region}',
+    embeddedPlayer: 'Player do drone de {note}'
+  },
+  rows: rowGroups.reduce((total, group) => total + group.items.length, 0),
   cols: 12,
   intervalMs: 60000,
   regionMin: 1,
   regionMax: 5,
   noteHeaders: ['C', 'G', 'D', 'A', 'E', 'B', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F'],
-  rowGroups: [
-    { id: '3', group: 'tríades (3 notas)', items: ['M', 'm', '°', 'aug'] },
-    { id: '4', group: 'tétrades (4 notas)', items: ['M7', 'm7', 'm7b5'] },
-    { id: '5', group: 'pentas (5 notas)', items: ['penta m', 'penta M'] },
-    { id: '6', group: 'hexa', items: ['whole ton'] },
-    { id: '7', group: '7 notas', items: ['lídio', 'jônio', 'mixolídio', 'dórico', 'eólio', 'frígio', 'lócrio', 'm harm', 'm melod', 'dom dim'] },
-    { id: '12', group: '12 notas', items: ['cromática'] }
-  ],
+  rowGroups,
   noteVideos: {
     C: { seconds: 0 },
     G: { seconds: 80 },
@@ -39,5 +77,6 @@ export const CONFIG = {
     Bb: { seconds: 800 },
     F: { seconds: 880 }
   },
+  youtubeVideoId: '4y8xv8-wjpY',
   youtubeBaseUrl: 'https://www.youtube.com/watch?v=4y8xv8-wjpY'
 }

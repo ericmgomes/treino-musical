@@ -2,49 +2,50 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Play, Square, SkipBack, SkipForward, ExternalLink, TimerReset } from 'lucide-react'
 import { CONFIG } from './config'
 
-const TOOLTIP_LABELS = {
-  M: 'Tríade maior',
-  m: 'Tríade menor',
-  '°': 'Tríade diminuta',
-  aug: 'Tríade aumentada',
-  M7: 'Tétrade maior com sétima maior',
-  m7: 'Tétrade menor com sétima menor',
-  m7b5: 'Tétrade meio diminuta',
-  'penta m': 'Escala pentatônica menor',
-  'penta M': 'Escala pentatônica maior',
-  'whole ton': 'Escala de tons inteiros',
-  lídio: 'Modo lídio',
-  jônio: 'Modo jônio',
-  mixolídio: 'Modo mixolídio',
-  dórico: 'Modo dórico',
-  eólio: 'Modo eólio',
-  frígio: 'Modo frígio',
-  lócrio: 'Modo lócrio',
-  'm harm': 'Escala menor harmônica',
-  'm melod': 'Escala menor melódica',
-  'dom dim': 'Escala dominante diminuta',
-  cromática: 'Escala cromática'
-}
+const YOUTUBE_ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
 
 function getRowTooltip(meta) {
-  const labelDescription = TOOLTIP_LABELS[meta.label] || meta.label
-  return `${meta.group}: ${labelDescription}`
+  const labelDescription = CONFIG.tooltipLabels[meta.label] || meta.label
+  return CONFIG.tooltipText.rowFormat
+    .replace('{group}', meta.group)
+    .replace('{label}', labelDescription)
 }
 
 function getRegionTooltip(option, isSelected, isCurrent) {
   const states = []
 
   if (isCurrent) {
-    states.push('região atual')
+    states.push(CONFIG.tooltipText.regionCurrent)
   }
 
   if (isSelected) {
-    states.push('incluída no filtro')
+    states.push(CONFIG.tooltipText.regionSelected)
   }
 
+  const baseLabel = CONFIG.tooltipText.regionBase.replace('{region}', option)
+
   return states.length
-    ? `Região ${option} (${states.join(', ')})`
-    : `Região ${option}`
+    ? `${baseLabel} (${states.join(', ')})`
+    : baseLabel
+}
+
+function getNoteTooltip(note) {
+  return CONFIG.tooltipText.noteFilter.replace('{note}', note)
+}
+
+function getGroupTooltip(group) {
+  return CONFIG.tooltipText.groupFilter.replace('{group}', group)
+}
+
+function getIntervalTooltip(option) {
+  return CONFIG.tooltipText.intervalSet.replace('{interval}', formatIntervalLabel(option))
+}
+
+function getGridCellTooltip(note, label, region) {
+  return CONFIG.tooltipText.gridCell
+    .replace('{note}', note)
+    .replace('{label}', label)
+    .replace('{region}', region)
 }
 
 function getRandomInt(min, max) {
@@ -67,10 +68,56 @@ function buildYoutubeLink(seconds) {
   return `${CONFIG.youtubeBaseUrl}&t=${seconds}s`
 }
 
+function buildYoutubeEmbedUrl(seconds) {
+  const params = new URLSearchParams({
+    autoplay: '1',
+    controls: '1',
+    enablejsapi: '1',
+    start: String(seconds),
+    rel: '0',
+    modestbranding: '1',
+    playsinline: '1',
+    origin: YOUTUBE_ORIGIN
+  })
+
+  return `https://www.youtube.com/embed/${CONFIG.youtubeVideoId}?${params.toString()}`
+}
+
+function pauseYoutubeEmbed(iframe) {
+  if (!iframe?.contentWindow) {
+    return
+  }
+
+  iframe.contentWindow.postMessage(
+    JSON.stringify({
+      event: 'command',
+      func: 'pauseVideo',
+      args: []
+    }),
+    'https://www.youtube.com'
+  )
+}
+
+function playYoutubeEmbed(iframe) {
+  if (!iframe?.contentWindow) {
+    return
+  }
+
+  iframe.contentWindow.postMessage(
+    JSON.stringify({
+      event: 'command',
+      func: 'playVideo',
+      args: []
+    }),
+    'https://www.youtube.com'
+  )
+}
+
 export default function App() {
   const timerRef = useRef(null)
   const historyRef = useRef([])
   const historyIndexRef = useRef(-1)
+  const youtubeIframeRef = useRef(null)
 
   const [intervalMs, setIntervalMs] = useState(CONFIG.intervalMs)
   const [isRunning, setIsRunning] = useState(false)
@@ -306,10 +353,12 @@ export default function App() {
 
   function start() {
     setIsRunning(true)
+    playYoutubeEmbed(youtubeIframeRef.current)
   }
 
   function stop() {
     setIsRunning(false)
+    pauseYoutubeEmbed(youtubeIframeRef.current)
   }
 
   function goBack() {
@@ -340,6 +389,7 @@ export default function App() {
   const rowLabel = rowMeta[state.row]?.label || '-'
   const noteVideo = CONFIG.noteVideos[noteName]
   const videoLink = noteVideo ? buildYoutubeLink(noteVideo.seconds) : CONFIG.youtubeBaseUrl
+  const embedUrl = noteVideo ? buildYoutubeEmbedUrl(noteVideo.seconds) : buildYoutubeEmbedUrl(0)
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.18),_transparent_24%),linear-gradient(180deg,_#0b0f14_0%,_#05070a_100%)] text-neutral-100 p-2.5 sm:p-3">
@@ -383,7 +433,14 @@ export default function App() {
               <RegionSelector region={state.region} setRegion={setRegion} selectedRegions={selectedRegions} />
             </div>
             <div className="w-[220px] sm:w-auto shrink-0">
-              <InfoLinkCard label="Drone no YouTube" text={noteVideo ? `${noteName} no vídeo` : 'Abrir vídeo'} href={videoLink} />
+              <InfoLinkCard
+                label="Drone no YouTube"
+                text={noteVideo ? `${noteName} no vídeo` : 'Abrir vídeo'}
+                href={videoLink}
+                embedUrl={embedUrl}
+                noteName={noteName}
+                iframeRef={youtubeIframeRef}
+              />
             </div>
             <div className="w-[220px] sm:w-auto shrink-0">
               <TimeSelector intervalMs={intervalMs} setIntervalMs={setIntervalMs} />
@@ -414,7 +471,7 @@ export default function App() {
                       selected={isSelected}
                       dimmed={isDimmed}
                       onClick={() => toggleNote(note)}
-                      title={`Filtrar tonalidade ${note}`}
+                      title={getNoteTooltip(note)}
                       style={{ top: 0 }}
                     >
                       {note}
@@ -433,7 +490,7 @@ export default function App() {
                       selected={effectiveFamilies.has(meta.familyId)}
                       dimmed={(selectedFamilies.length > 0 || selectedLabels.length > 0) && !effectiveFamilies.has(meta.familyId)}
                       onClick={() => toggleFamily(meta.familyId)}
-                      title={`Filtrar grupo ${meta.group}`}
+                      title={getGroupTooltip(meta.group)}
                       style={{ gridColumn: 1, gridRow: `${index + 2} / span ${meta.span}`, left: 0 }}
                     >
                       {meta.group}
@@ -465,7 +522,7 @@ export default function App() {
                           enabled={cell.isEnabled}
                           dimmed={cell.isDimmed}
                           onClick={() => handleCellClick(rowIndex, colIndex)}
-                          title={`${CONFIG.noteHeaders[colIndex]} • ${rowMeta[rowIndex]?.label || '-'} • Região ${state.region}`}
+                          title={getGridCellTooltip(CONFIG.noteHeaders[colIndex], rowMeta[rowIndex]?.label || '-', state.region)}
                         >
                           {cell.text}
                         </GridCell>
@@ -491,14 +548,30 @@ function InfoCard({ label, value, accent = false }) {
   )
 }
 
-function InfoLinkCard({ label, text, href }) {
+function InfoLinkCard({ label, text, href, embedUrl, noteName, iframeRef }) {
   return (
     <div className="rounded-[18px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-2 shadow-[0_10px_24px_rgba(0,0,0,0.22)] h-full">
       <div className="text-[9px] uppercase tracking-[0.14em] text-neutral-400">{label}</div>
-      <a href={href} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-sm md:text-base font-semibold text-emerald-300 hover:text-emerald-200 transition-colors leading-tight break-words">
-        <span>{text}</span>
-        <ExternalLink size={14} />
-      </a>
+      <div className="mt-1.5 flex flex-col gap-2">
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-black/30">
+          <iframe
+            ref={iframeRef}
+            title={CONFIG.tooltipText.embeddedPlayer.replace('{note}', noteName)}
+            src={embedUrl}
+            className="h-14 w-full opacity-0 pointer-events-none"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-sm md:text-base font-semibold text-emerald-300 leading-tight break-words">{text}</div>
+          <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-neutral-300 hover:text-white transition-colors whitespace-nowrap">
+            <span>Abrir</span>
+            <ExternalLink size={14} />
+          </a>
+        </div>
+      </div>
     </div>
   )
 }
@@ -610,8 +683,8 @@ function TimeSelector({ intervalMs, setIntervalMs }) {
           <button
             key={option}
             onClick={() => setIntervalMs(option)}
-            title={`Definir intervalo para ${formatIntervalLabel(option)}`}
-            aria-label={`Definir intervalo para ${formatIntervalLabel(option)}`}
+            title={getIntervalTooltip(option)}
+            aria-label={getIntervalTooltip(option)}
             className={`px-2 py-1 rounded-xl text-[11px] border transition-all ${intervalMs === option ? 'bg-emerald-300 text-black border-emerald-200' : 'bg-white/5 text-neutral-200 border-white/10 hover:bg-white/10'}`}
           >
             {formatIntervalLabel(option)}
