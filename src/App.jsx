@@ -54,7 +54,7 @@ function buildYoutubeLink(seconds) {
   return `${CONFIG.youtubeBaseUrl}&t=${seconds}s`
 }
 
-export default function SorteioDroneGrid() {
+export default function App() {
   const timerRef = useRef(null)
   const historyRef = useRef([])
   const historyIndexRef = useRef(-1)
@@ -86,13 +86,6 @@ export default function SorteioDroneGrid() {
     return output
   }, [])
 
-  const familyOptions = useMemo(() => {
-    return CONFIG.rowGroups.map((group) => ({
-      id: group.id,
-      label: group.group
-    }))
-  }, [])
-
   const allowedRows = useMemo(() => {
     const familyFilteredRows = selectedFamilies.length
       ? rowMeta
@@ -119,7 +112,7 @@ export default function SorteioDroneGrid() {
 
   const allowedCols = useMemo(() => {
     return selectedNotes.length
-      ? selectedNotes.map(note => CONFIG.noteHeaders.indexOf(note)).filter(i => i >= 0)
+      ? selectedNotes.map((note) => CONFIG.noteHeaders.indexOf(note)).filter((i) => i >= 0)
       : Array.from({ length: CONFIG.cols }, (_, index) => index)
   }, [selectedNotes])
 
@@ -186,6 +179,21 @@ export default function SorteioDroneGrid() {
     }
   }, [isRunning, intervalMs])
 
+  useEffect(() => {
+    const rowAllowed = allowedRows.includes(state.row)
+    const colAllowed = allowedCols.includes(state.col)
+    const regionAllowed = allowedRegions.includes(state.region)
+
+    if (rowAllowed && colAllowed && regionAllowed) {
+      return
+    }
+
+    const nextState = createRandomState(allowedRows, allowedCols, allowedRegions)
+    historyRef.current = [nextState]
+    historyIndexRef.current = 0
+    setState(nextState)
+  }, [allowedRows, allowedCols, allowedRegions, state.row, state.col, state.region])
+
   function pushHistory(nextState) {
     if (!nextState) {
       return
@@ -239,6 +247,16 @@ export default function SorteioDroneGrid() {
     })
   }
 
+  function toggleNote(note) {
+    setSelectedNotes((current) => {
+      if (current.includes(note)) {
+        return current.filter((n) => n !== note)
+      }
+
+      return [...current, note]
+    })
+  }
+
   function handleCellClick(row, col) {
     const nextState = {
       row,
@@ -261,14 +279,13 @@ export default function SorteioDroneGrid() {
         ? current.filter((item) => item !== numericRegion)
         : [...current, numericRegion].sort((a, b) => a - b)
 
-      const nextRegion = nextSelected.length
-        ? numericRegion
-        : numericRegion
-
-      applyState({
-        ...state,
-        region: nextRegion
-      }, true)
+      applyState(
+        {
+          ...state,
+          region: numericRegion
+        },
+        true
+      )
 
       return nextSelected
     })
@@ -308,77 +325,40 @@ export default function SorteioDroneGrid() {
 
   const noteName = CONFIG.noteHeaders[state.col] || '-'
   const rowLabel = rowMeta[state.row]?.label || '-'
-  useEffect(() => {
-    if (!allowedRows.length || allowedRows.includes(state.row)) {
-      return
-    }
-
-    const nextState = createRandomState(allowedRows)
-    historyRef.current = [nextState]
-    historyIndexRef.current = 0
-    setState(nextState)
-  }, [allowedRows, state.row])
-
-  useEffect(() => {
-    const rowAllowed = allowedRows.includes(state.row)
-    const colAllowed = allowedCols.includes(state.col)
-    const regionAllowed = allowedRegions.includes(state.region)
-
-    if (rowAllowed && colAllowed && regionAllowed) {
-      return
-    }
-
-    const nextState = createRandomState(allowedRows, allowedCols, allowedRegions)
-    historyRef.current = [nextState]
-    historyIndexRef.current = 0
-    setState(nextState)
-  }, [allowedRows, allowedCols, allowedRegions, state.row, state.col, state.region])
-
-  function toggleNote(note) {
-    setSelectedNotes((current) => {
-      if (current.includes(note)) {
-        return current.filter((n) => n !== note)
-      }
-      return [...current, note]
-    })
-  }
-
   const noteVideo = CONFIG.noteVideos[noteName]
   const videoLink = noteVideo ? buildYoutubeLink(noteVideo.seconds) : CONFIG.youtubeBaseUrl
 
   return (
-    <div className="h-screen overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.18),_transparent_24%),linear-gradient(180deg,_#0b0f14_0%,_#05070a_100%)] text-neutral-100 p-2.5 md:p-3">
-      <div className="max-w-[1440px] h-full mx-auto flex flex-col gap-2.5 md:gap-3">
-        <div className="rounded-[28px] border border-white/[0.05] bg-white/[0.06] backdrop-blur-2xl p-3 md:p-3.5 shadow-[0_18px_50px_rgba(0,0,0,0.35)]">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.18),_transparent_24%),linear-gradient(180deg,_#0b0f14_0%,_#05070a_100%)] text-neutral-100 p-2.5 sm:p-3">
+      <div className="w-full max-w-none 2xl:max-w-[1440px] 2xl:mx-auto flex flex-col gap-2.5 sm:gap-3 min-h-screen">
+        <div className="rounded-[28px] border border-white/10 bg-white/[0.06] backdrop-blur-2xl p-3 sm:p-3.5 shadow-[0_18px_50px_rgba(0,0,0,0.35)]">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-emerald-200">
                 <TimerReset size={13} />
                 Treino harmônico
               </div>
-              <div className="mt-2 text-xl md:text-2xl font-semibold text-white">Sorteio de nota, escala, acorde ou arpejo e região</div>
-              
+              <div className="mt-2 text-lg sm:text-xl lg:text-2xl font-semibold text-white">Sorteio de nota, escala, acorde ou arpejo e região</div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 rounded-[22px] border border-white/10 bg-black/20 px-2.5 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-[22px] border border-white/10 bg-black/20 px-2.5 py-2 self-start xl:self-auto">
               <IconButton onClick={start} active={isRunning} title="Play">
-                <Play size={18} />
+                <Play size={20} />
               </IconButton>
               <IconButton onClick={stop} title="Stop">
-                <Square size={18} />
+                <Square size={20} />
               </IconButton>
               <IconButton onClick={goBack} title="Pra trás">
-                <SkipBack size={18} />
+                <SkipBack size={20} />
               </IconButton>
               <IconButton onClick={() => goForward(false)} title="Pra frente">
-                <SkipForward size={18} />
+                <SkipForward size={20} />
               </IconButton>
             </div>
           </div>
+        </div>
 
-          </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5 md:gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-5 gap-2.5 sm:gap-3">
           <InfoCard label="Tonalidade" value={noteName} accent />
           <InfoCard label="Escala, acorde ou arpejo" value={rowLabel} />
           <RegionSelector region={state.region} setRegion={setRegion} selectedRegions={selectedRegions} />
@@ -386,85 +366,85 @@ export default function SorteioDroneGrid() {
           <TimeSelector intervalMs={intervalMs} setIntervalMs={setIntervalMs} />
         </div>
 
-        <div className="rounded-[28px] border border-white/10 bg-white/[0.06] backdrop-blur-2xl p-2.5 md:p-3 shadow-[0_18px_50px_rgba(0,0,0,0.35)] flex-1 min-h-0 overflow-hidden">
-          <div className="h-full w-full rounded-[22px] border border-transparent bg-black/20 p-2 md:p-2.5 overflow-x-auto overflow-y-hidden">
-            <div
-              className="grid h-full w-full gap-1.5 md:gap-2"
-              style={{
-                gridTemplateColumns: '150px 128px repeat(12, 58px)',
-                gridTemplateRows: `36px repeat(${CONFIG.rows}, 26px)`
-              }}
-            >
-              <div className="rounded-2xl border border-white/10 bg-white/[0.07]" />
-              <div className="rounded-2xl border border-white/10 bg-white/[0.07]" />
+        <div className="rounded-[28px] border border-white/10 bg-white/[0.06] backdrop-blur-2xl p-2 sm:p-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] flex-1 min-h-0 overflow-hidden">
+          <div className="rounded-[22px] bg-black/20 h-full w-full overflow-auto overscroll-contain">
+            <div className="w-max min-w-full p-1.5 sm:p-2 relative">
+              <div
+                className="grid gap-1 sm:gap-1.5"
+                style={{
+                  gridTemplateColumns: '150px 128px repeat(12, 58px)',
+                  gridTemplateRows: `32px repeat(${CONFIG.rows}, 24px)`
+                }}
+              >
+                <div className="rounded-2xl border border-transparent bg-[#0e131a] sticky top-0 left-0 z-50" />
+                <div className="rounded-2xl border border-transparent bg-[#0e131a] sticky top-0 z-50" style={{ left: '151px' }} />
 
-              {CONFIG.noteHeaders.map((note) => {
-                const isSelected = selectedNotes.includes(note)
-                const isDimmed = selectedNotes.length > 0 && !isSelected
-
-                return (
-                  <TopNotePill
-                    key={note}
-                    selected={isSelected}
-                    dimmed={isDimmed}
-                    onClick={() => toggleNote(note)}
-                  >
-                    {note}
-                  </TopNotePill>
-                )
-              })}
-
-              {rowMeta.map((meta, index) => {
-                if (!meta.showGroup) {
-                  return null
-                }
-
-                return (
-                  <GroupBlock
-                    key={`group-${meta.group}-${index}`}
-                    selected={effectiveFamilies.has(meta.familyId)}
-                    dimmed={(selectedFamilies.length > 0 || selectedLabels.length > 0) && !effectiveFamilies.has(meta.familyId)}
-                    onClick={() => toggleFamily(meta.familyId)}
-                    style={{ gridColumn: 1, gridRow: `${index + 2} / span ${meta.span}` }}
-                  >
-                    {meta.group}
-                  </GroupBlock>
-                )
-              })}
-
-              {rowMeta.map((meta, index) => (
-                <div key={`label-${meta.group}-${meta.label}-${index}`} style={{ gridColumn: 2, gridRow: index + 2 }}>
-                  <RowPill
-                    selected={effectiveLabels.has(meta.label)}
-                    dimmed={(selectedFamilies.length > 0 || selectedLabels.length > 0) && !effectiveLabels.has(meta.label)}
-                    onClick={() => toggleLabel(meta.label)}
-                  >
-                    {meta.label}
-                  </RowPill>
-                </div>
-              ))}
-
-              {rowMeta.flatMap((meta, rowIndex) => {
-                return Array.from({ length: CONFIG.cols }, (_, colIndex) => {
-                  const cell = cells[rowIndex * CONFIG.cols + colIndex]
+                {CONFIG.noteHeaders.map((note) => {
+                  const isSelected = selectedNotes.includes(note)
+                  const isDimmed = selectedNotes.length > 0 && !isSelected
 
                   return (
-                    <div
-                      key={cell.key}
-                      style={{ gridColumn: colIndex + 3, gridRow: rowIndex + 2 }}
+                    <TopNotePill
+                      key={note}
+                      selected={isSelected}
+                      dimmed={isDimmed}
+                      onClick={() => toggleNote(note)}
+                      style={{ top: 0 }}
                     >
-                      <GridCell
-                        active={cell.isActive}
-                        enabled={cell.isEnabled}
-                        dimmed={cell.isDimmed}
-                        onClick={() => handleCellClick(rowIndex, colIndex)}
-                      >
-                        {cell.text}
-                      </GridCell>
-                    </div>
+                      {note}
+                    </TopNotePill>
                   )
-                })
-              })}
+                })}
+
+                {rowMeta.map((meta, index) => {
+                  if (!meta.showGroup) {
+                    return null
+                  }
+
+                  return (
+                    <GroupBlock
+                      key={`group-${meta.group}-${index}`}
+                      selected={effectiveFamilies.has(meta.familyId)}
+                      dimmed={(selectedFamilies.length > 0 || selectedLabels.length > 0) && !effectiveFamilies.has(meta.familyId)}
+                      onClick={() => toggleFamily(meta.familyId)}
+                      style={{ gridColumn: 1, gridRow: `${index + 2} / span ${meta.span}`, left: 0 }}
+                    >
+                      {meta.group}
+                    </GroupBlock>
+                  )
+                })}
+
+                {rowMeta.map((meta, index) => (
+                  <div key={`label-${meta.group}-${meta.label}-${index}`} style={{ gridColumn: 2, gridRow: index + 2, left: '151px' }} className="sticky z-40 bg-[#0e131a] rounded-2xl">
+                    <RowPill
+                      selected={effectiveLabels.has(meta.label)}
+                      dimmed={(selectedFamilies.length > 0 || selectedLabels.length > 0) && !effectiveLabels.has(meta.label)}
+                      onClick={() => toggleLabel(meta.label)}
+                    >
+                      {meta.label}
+                    </RowPill>
+                  </div>
+                ))}
+
+                {rowMeta.flatMap((meta, rowIndex) => {
+                  return Array.from({ length: CONFIG.cols }, (_, colIndex) => {
+                    const cell = cells[rowIndex * CONFIG.cols + colIndex]
+
+                    return (
+                      <div key={cell.key} style={{ gridColumn: colIndex + 3, gridRow: rowIndex + 2 }}>
+                        <GridCell
+                          active={cell.isActive}
+                          enabled={cell.isEnabled}
+                          dimmed={cell.isDimmed}
+                          onClick={() => handleCellClick(rowIndex, colIndex)}
+                        >
+                          {cell.text}
+                        </GridCell>
+                      </div>
+                    )
+                  })
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -477,7 +457,7 @@ function InfoCard({ label, value, accent = false }) {
   return (
     <div className={`rounded-[22px] border backdrop-blur-2xl p-3 shadow-[0_14px_30px_rgba(0,0,0,0.22)] ${accent ? 'border-emerald-300/20 bg-emerald-400/[0.08]' : 'border-white/10 bg-white/[0.07]'}`}>
       <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400">{label}</div>
-      <div className={`mt-1.5 font-semibold leading-tight ${accent ? 'text-emerald-200 text-2xl md:text-3xl' : 'text-white text-xl md:text-2xl'}`}>{value}</div>
+      <div className={`mt-1.5 font-semibold leading-tight break-words ${accent ? 'text-emerald-200 text-2xl md:text-3xl' : 'text-white text-xl md:text-2xl'}`}>{value}</div>
     </div>
   )
 }
@@ -486,7 +466,7 @@ function InfoLinkCard({ label, text, href }) {
   return (
     <div className="rounded-[22px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-3 shadow-[0_14px_30px_rgba(0,0,0,0.22)]">
       <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400">{label}</div>
-      <a href={href} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-2 text-base md:text-lg font-semibold text-emerald-300 hover:text-emerald-200 transition-colors leading-tight">
+      <a href={href} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-2 text-base md:text-lg font-semibold text-emerald-300 hover:text-emerald-200 transition-colors leading-tight break-words">
         <span>{text}</span>
         <ExternalLink size={15} />
       </a>
@@ -494,25 +474,25 @@ function InfoLinkCard({ label, text, href }) {
   )
 }
 
-function TopNotePill({ children, selected = false, dimmed = false, onClick }) {
+function TopNotePill({ children, selected = false, dimmed = false, onClick, style }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`h-[36px] min-w-[58px] rounded-2xl border text-sm font-semibold flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all ${selected ? 'bg-emerald-300 text-black border-emerald-200' : dimmed ? 'bg-white/[0.03] text-neutral-500 border-white/[0.05] opacity-40' : 'bg-white/[0.09] text-white border-white/10 hover:bg-white/[0.14]'}`}
+      style={style}
+      className={`h-[32px] min-w-[58px] rounded-2xl border text-sm font-semibold flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all sticky top-0 z-40 ${selected ? 'bg-emerald-300 text-black border-emerald-200' : dimmed ? 'bg-[#0e131a] text-neutral-500 border-white/[0.05] opacity-40' : 'bg-[#0e131a] text-white border-white/10 hover:bg-[#131b24]'}`}
     >
       {children}
     </button>
   )
 }
 
-
-
 function RowPill({ children, selected = false, dimmed = false, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`h-[26px] w-full rounded-2xl border text-[11px] md:text-xs font-medium flex items-center justify-center text-center px-2 leading-tight shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all ${selected ? 'border-emerald-200 bg-emerald-300 text-black' : dimmed ? 'border-white/[0.05] bg-white/[0.03] text-neutral-500 opacity-45' : 'border-white/10 bg-white/[0.05] text-neutral-100 hover:bg-white/[0.08]'}`}
+      className={`h-[24px] w-full rounded-2xl border text-[11px] md:text-xs font-medium flex items-center justify-center text-center px-2 leading-tight shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all bg-[#0e131a] ${selected ? 'border-emerald-200 bg-emerald-300 text-black' : dimmed ? 'border-white/[0.05] text-neutral-500 opacity-45' : 'border-white/10 text-neutral-100 hover:bg-[#131b24]'}`}
     >
       {children}
     </button>
@@ -524,7 +504,7 @@ function GroupBlock({ children, selected = false, dimmed = false, onClick, style
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-[20px] border text-xs md:text-sm font-semibold flex items-center justify-center text-center px-2 leading-tight min-h-[26px] transition-all ${selected ? 'border-emerald-200 bg-emerald-300 text-black' : dimmed ? 'border-white/[0.05] bg-white/[0.03] text-neutral-500 opacity-45' : 'border-white/10 bg-white/[0.07] text-neutral-100 hover:bg-white/[0.1]'}`}
+      className={`rounded-[20px] border text-xs md:text-sm font-semibold flex items-center justify-center text-center px-2 leading-tight min-h-[24px] transition-all sticky z-40 bg-[#0e131a] ${selected ? 'border-emerald-200 bg-emerald-300 text-black' : dimmed ? 'border-white/[0.05] text-neutral-500 opacity-45' : 'border-white/10 text-neutral-100 hover:bg-[#131b24]'}`}
       style={style}
     >
       {children}
@@ -532,18 +512,12 @@ function GroupBlock({ children, selected = false, dimmed = false, onClick, style
   )
 }
 
-
-
-
-
-
-
 function GridCell({ children, active, enabled = false, dimmed = false, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`h-[26px] min-w-[58px] rounded-2xl border text-sm font-bold flex items-center justify-center transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] ${active ? 'border-emerald-200/70 bg-emerald-300 text-black shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_8px_20px_rgba(16,185,129,0.18)] scale-[1.02]' : enabled ? 'border-emerald-400/20 bg-emerald-400/[0.08] text-transparent hover:bg-emerald-400/[0.12]' : dimmed ? 'border-white/[0.04] bg-white/[0.02] text-transparent opacity-22' : 'border-white/[0.06] bg-white/[0.045] text-transparent'} ${dimmed ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+      className={`h-[24px] min-w-[58px] rounded-2xl border text-sm font-bold flex items-center justify-center transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] ${active ? 'border-emerald-200/70 bg-emerald-300 text-black shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_8px_20px_rgba(16,185,129,0.18)] scale-[1.02]' : enabled ? 'border-emerald-400/20 bg-emerald-400/[0.08] text-transparent hover:bg-emerald-400/[0.12]' : dimmed ? 'border-white/[0.04] bg-white/[0.02] text-transparent opacity-22' : 'border-white/[0.06] bg-white/[0.045] text-transparent'} ${dimmed ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       disabled={dimmed}
     >
       {children}
@@ -551,26 +525,22 @@ function GridCell({ children, active, enabled = false, dimmed = false, onClick }
   )
 }
 
-function FilterPanel({ title, options, selected, onToggle, onClear }) {
+function RegionSelector({ region, setRegion, selectedRegions }) {
   return (
-    <div className="rounded-[20px] border border-white/10 bg-white/[0.04] p-2.5">
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <div className="text-xs font-medium text-neutral-200">{title}</div>
-        <button onClick={onClear} className="text-[11px] text-neutral-400 hover:text-white transition-colors">
-          Limpar
-        </button>
-      </div>
+    <div className="rounded-[22px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-3 shadow-[0_14px_30px_rgba(0,0,0,0.22)]">
+      <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400 mb-1">Região CAGED</div>
       <div className="flex flex-wrap gap-1.5">
-        {options.map((option) => {
-          const isSelected = selected.includes(option.id)
+        {[1, 2, 3, 4, 5].map((option) => {
+          const isSelected = selectedRegions.includes(option)
+          const isCurrent = region === option
 
           return (
             <button
-              key={option.id}
-              onClick={() => onToggle(option.id)}
-              className={`px-2.5 py-1.5 rounded-2xl text-[11px] md:text-xs border transition-all ${isSelected ? 'bg-emerald-300 text-black border-emerald-200 shadow-lg shadow-emerald-500/20' : 'bg-white/5 text-neutral-200 border-white/10 hover:bg-white/10'}`}
+              key={option}
+              onClick={() => setRegion(option)}
+              className={`px-2.5 py-1 rounded-xl text-[11px] border transition-all ${isSelected ? 'bg-emerald-300 text-black border-emerald-200' : isCurrent ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/30' : 'bg-white/5 text-neutral-200 border-white/10 hover:bg-white/10'}`}
             >
-              {option.label}
+              {option}
             </button>
           )
         })}
@@ -584,7 +554,7 @@ function IconButton({ children, onClick, title, active = false }) {
     <button
       onClick={onClick}
       title={title}
-      className={`h-14 w-14 md:h-16 md:w-16 rounded-2xl border flex items-center justify-center transition-all ${active ? 'bg-emerald-300 text-black border-emerald-200 shadow-lg shadow-emerald-500/20 scale-[1.04]' : 'bg-white/5 text-neutral-100 border-white/10 hover:bg-white/10 hover:-translate-y-0.5'}`}
+      className={`h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 rounded-2xl border flex items-center justify-center transition-all ${active ? 'bg-emerald-300 text-black border-emerald-200 shadow-lg shadow-emerald-500/20 scale-[1.04]' : 'bg-white/5 text-neutral-100 border-white/10 hover:bg-white/10 hover:-translate-y-0.5'}`}
     >
       {children}
     </button>
@@ -606,32 +576,6 @@ function TimeSelector({ intervalMs, setIntervalMs }) {
           </button>
         ))}
       </div>
-    </div>
-  )
-}
-
-function RegionSelector({ region, setRegion, selectedRegions }) {
-  return (
-    <div className="rounded-[22px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-3 shadow-[0_14px_30px_rgba(0,0,0,0.22)]">
-      <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400 mb-1">Região CAGED</div>
-      <div className="flex flex-wrap gap-1.5">
-        {[1, 2, 3, 4, 5].map((option) => {
-          const isSelected = selectedRegions.includes(option)
-          const isCurrent = region === option
-
-          return (
-            <button
-              key={option}
-              onClick={() => setRegion(option)}
-              className={`px-2.5 py-1 rounded-xl text-[11px] border transition-all ${isSelected ? 'bg-emerald-300 text-black border-emerald-200' : isCurrent ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/30' : 'bg-white/5 text-neutral-200 border-white/10 hover:bg-white/10'}`}
-              title={isSelected ? 'Região ativa no filtro' : 'Clique para usar como região e filtro'}
-            >
-              {option}
-            </button>
-          )
-        })}
-      </div>
-      
     </div>
   )
 }
