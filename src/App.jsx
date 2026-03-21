@@ -1,38 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Play, Square, SkipBack, SkipForward, ExternalLink, TimerReset } from 'lucide-react'
-
-const CONFIG = {
-  intervalOptions: [1000, 5000, 10000, 30000, 60000, 150000, 300000, 600000, 900000],
-  rows: 21,
-  cols: 12,
-  intervalMs: 60000,
-  regionMin: 1,
-  regionMax: 5,
-  noteHeaders: ['C', 'G', 'D', 'A', 'E', 'B', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F'],
-  rowGroups: [
-    { id: '3', group: 'tríades (3 notas)', items: ['M', 'm', '°', 'aug'] },
-    { id: '4', group: 'tétrades (4 notas)', items: ['M7', 'm7', 'm7b5'] },
-    { id: '5', group: 'pentas (5 notas)', items: ['penta m', 'penta M'] },
-    { id: '6', group: 'hexa (6 notas)', items: ['whole ton'] },
-    { id: '7', group: '7 notas', items: ['lídio', 'jônio', 'mixolídio', 'dórico', 'eólio', 'frígio', 'lócrio', 'm harm', 'm melod', 'dom dim'] },
-    { id: '12', group: '12 notas', items: ['cromática'] }
-  ],
-  noteVideos: {
-    C: { seconds: 0 },
-    G: { seconds: 80 },
-    D: { seconds: 160 },
-    A: { seconds: 240 },
-    E: { seconds: 320 },
-    B: { seconds: 400 },
-    Gb: { seconds: 480 },
-    Db: { seconds: 560 },
-    Ab: { seconds: 640 },
-    Eb: { seconds: 720 },
-    Bb: { seconds: 800 },
-    F: { seconds: 880 }
-  },
-  youtubeBaseUrl: 'https://www.youtube.com/watch?v=4y8xv8-wjpY'
-}
+import { CONFIG } from './config'
 
 function getRandomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min
@@ -358,26 +326,38 @@ export default function App() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-5 gap-2.5 sm:gap-3">
-          <InfoCard label="Tonalidade" value={noteName} accent />
-          <InfoCard label="Escala, acorde ou arpejo" value={rowLabel} />
-          <RegionSelector region={state.region} setRegion={setRegion} selectedRegions={selectedRegions} />
-          <InfoLinkCard label="Drone no YouTube" text={noteVideo ? `${noteName} no vídeo` : 'Abrir vídeo'} href={videoLink} />
-          <TimeSelector intervalMs={intervalMs} setIntervalMs={setIntervalMs} />
+        <div className="-mx-2.5 px-2.5 overflow-x-auto overflow-y-hidden sm:mx-0 sm:px-0">
+          <div className="flex gap-2.5 min-w-max sm:grid sm:min-w-0 sm:grid-cols-2 2xl:grid-cols-5 sm:gap-3">
+            <div className="w-[220px] sm:w-auto shrink-0">
+              <InfoCard label="Tonalidade" value={noteName} accent />
+            </div>
+            <div className="w-[240px] sm:w-auto shrink-0">
+              <InfoCard label="Escala, acorde ou arpejo" value={rowLabel} />
+            </div>
+            <div className="w-[220px] sm:w-auto shrink-0">
+              <RegionSelector region={state.region} setRegion={setRegion} selectedRegions={selectedRegions} />
+            </div>
+            <div className="w-[220px] sm:w-auto shrink-0">
+              <InfoLinkCard label="Drone no YouTube" text={noteVideo ? `${noteName} no vídeo` : 'Abrir vídeo'} href={videoLink} />
+            </div>
+            <div className="w-[220px] sm:w-auto shrink-0">
+              <TimeSelector intervalMs={intervalMs} setIntervalMs={setIntervalMs} />
+            </div>
+          </div>
         </div>
 
         <div className="rounded-[28px] border border-white/10 bg-white/[0.06] backdrop-blur-2xl p-2 sm:p-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] flex-1 min-h-0 overflow-hidden">
           <div className="rounded-[22px] bg-black/20 h-full w-full overflow-auto overscroll-contain">
             <div className="w-max min-w-full p-1.5 sm:p-2 relative">
               <div
-                className="grid gap-1 sm:gap-1.5"
+                className="grid gap-1 sm:gap-1"
                 style={{
-                  gridTemplateColumns: '150px 128px repeat(12, 58px)',
+                  gridTemplateColumns: '90px 70px repeat(12, 58px)',
                   gridTemplateRows: `32px repeat(${CONFIG.rows}, 24px)`
                 }}
               >
                 <div className="rounded-2xl border border-transparent bg-[#0e131a] sticky top-0 left-0 z-50" />
-                <div className="rounded-2xl border border-transparent bg-[#0e131a] sticky top-0 z-50" style={{ left: '151px' }} />
+                <div className="rounded-2xl border border-transparent bg-[#0e131a] sticky top-0 z-50" style={{ left: '92px' }} />
 
                 {CONFIG.noteHeaders.map((note) => {
                   const isSelected = selectedNotes.includes(note)
@@ -415,7 +395,7 @@ export default function App() {
                 })}
 
                 {rowMeta.map((meta, index) => (
-                  <div key={`label-${meta.group}-${meta.label}-${index}`} style={{ gridColumn: 2, gridRow: index + 2, left: '151px' }} className="sticky z-40 bg-[#0e131a] rounded-2xl">
+                  <div key={`label-${meta.group}-${meta.label}-${index}`} style={{ gridColumn: 2, gridRow: index + 2, left: '92px' }} className="sticky z-40 bg-[#0e131a] rounded-2xl">
                     <RowPill
                       selected={effectiveLabels.has(meta.label)}
                       dimmed={(selectedFamilies.length > 0 || selectedLabels.length > 0) && !effectiveLabels.has(meta.label)}
@@ -455,20 +435,20 @@ export default function App() {
 
 function InfoCard({ label, value, accent = false }) {
   return (
-    <div className={`rounded-[22px] border backdrop-blur-2xl p-3 shadow-[0_14px_30px_rgba(0,0,0,0.22)] ${accent ? 'border-emerald-300/20 bg-emerald-400/[0.08]' : 'border-white/10 bg-white/[0.07]'}`}>
-      <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400">{label}</div>
-      <div className={`mt-1.5 font-semibold leading-tight break-words ${accent ? 'text-emerald-200 text-2xl md:text-3xl' : 'text-white text-xl md:text-2xl'}`}>{value}</div>
+    <div className={`rounded-[18px] border backdrop-blur-2xl p-2 shadow-[0_14px_30px_rgba(0,0,0,0.22)] ${accent ? 'border-emerald-300/20 bg-emerald-400/[0.08]' : 'border-white/10 bg-white/[0.07]'}`}>
+      <div className="text-[9px] uppercase tracking-[0.14em] text-neutral-400">{label}</div>
+      <div className={`mt-1.5 font-semibold leading-tight break-words ${accent ? 'text-emerald-200 text-xl md:text-2xl' : 'text-white text-lg md:text-xl'}`}>{value}</div>
     </div>
   )
 }
 
 function InfoLinkCard({ label, text, href }) {
   return (
-    <div className="rounded-[22px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-3 shadow-[0_14px_30px_rgba(0,0,0,0.22)]">
-      <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400">{label}</div>
-      <a href={href} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-2 text-base md:text-lg font-semibold text-emerald-300 hover:text-emerald-200 transition-colors leading-tight break-words">
+    <div className="rounded-[18px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-2 shadow-[0_10px_24px_rgba(0,0,0,0.22)] h-full">
+      <div className="text-[9px] uppercase tracking-[0.14em] text-neutral-400">{label}</div>
+      <a href={href} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-sm md:text-base font-semibold text-emerald-300 hover:text-emerald-200 transition-colors leading-tight break-words">
         <span>{text}</span>
-        <ExternalLink size={15} />
+        <ExternalLink size={14} />
       </a>
     </div>
   )
@@ -527,9 +507,9 @@ function GridCell({ children, active, enabled = false, dimmed = false, onClick }
 
 function RegionSelector({ region, setRegion, selectedRegions }) {
   return (
-    <div className="rounded-[22px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-3 shadow-[0_14px_30px_rgba(0,0,0,0.22)]">
-      <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400 mb-1">Região CAGED</div>
-      <div className="flex flex-wrap gap-1.5">
+    <div className="rounded-[18px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-2 shadow-[0_10px_24px_rgba(0,0,0,0.22)] h-full">
+      <div className="text-[9px] uppercase tracking-[0.14em] text-neutral-400 mb-1">Região CAGED</div>
+      <div className="flex flex-wrap gap-1">
         {[1, 2, 3, 4, 5].map((option) => {
           const isSelected = selectedRegions.includes(option)
           const isCurrent = region === option
@@ -538,7 +518,7 @@ function RegionSelector({ region, setRegion, selectedRegions }) {
             <button
               key={option}
               onClick={() => setRegion(option)}
-              className={`px-2.5 py-1 rounded-xl text-[11px] border transition-all ${isSelected ? 'bg-emerald-300 text-black border-emerald-200' : isCurrent ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/30' : 'bg-white/5 text-neutral-200 border-white/10 hover:bg-white/10'}`}
+              className={`px-2 py-0.5 rounded-xl text-[11px] border transition-all ${isSelected ? 'bg-emerald-300 text-black border-emerald-200' : isCurrent ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/30' : 'bg-white/5 text-neutral-200 border-white/10 hover:bg-white/10'}`}
             >
               {option}
             </button>
@@ -563,9 +543,9 @@ function IconButton({ children, onClick, title, active = false }) {
 
 function TimeSelector({ intervalMs, setIntervalMs }) {
   return (
-    <div className="rounded-[22px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-3 shadow-[0_14px_30px_rgba(0,0,0,0.22)]">
-      <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400 mb-1">Tempo</div>
-      <div className="flex flex-wrap gap-1.5">
+    <div className="rounded-[18px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-2 shadow-[0_10px_24px_rgba(0,0,0,0.22)] h-full">
+      <div className="text-[9px] uppercase tracking-[0.14em] text-neutral-400 mb-1">Tempo</div>
+      <div className="flex flex-wrap gap-1">
         {CONFIG.intervalOptions.map((option) => (
           <button
             key={option}
@@ -581,17 +561,5 @@ function TimeSelector({ intervalMs, setIntervalMs }) {
 }
 
 function formatIntervalLabel(ms) {
-  const options = {
-    1000: '1s',
-    5000: '5s',
-    10000: '10s',
-    30000: '30s',
-    60000: '1 min',
-    150000: '2 min 30',
-    300000: '5 min',
-    600000: '10 min',
-    900000: '15 min'
-  }
-
-  return options[ms] || `${ms} ms`
+  return CONFIG.intervalLabels[ms] || `${ms} ms`
 }
