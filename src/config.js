@@ -1,5 +1,5 @@
 const rowGroups = [
-  { id: '3', group: 'tríades (3 notas)', items: ['M', 'm', '°', 'aug'] },
+  { id: '3', group: 'tríades (3 notas)', items: ['M', 'm', 'dim', 'aum'] },
   { id: '4', group: 'tétrades (4 notas)', items: ['M7', 'm7', 'm7M', 'm7M5#', 'm7b5'] },
   { id: '5', group: 'pentas (5 notas)', items: ['penta m', 'penta M'] },
   { id: '6', group: 'hexa', items: ['whole ton'] },
@@ -64,7 +64,7 @@ export const CONFIG = {
   noteHeaders: ['C', 'G', 'D', 'A', 'E', 'B', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F'],
   rowGroups,
   noteVideos: {
-    C: { seconds: 0 },
+    C: { seconds: 3 },
     G: { seconds: 80 },
     D: { seconds: 160 },
     A: { seconds: 240 },

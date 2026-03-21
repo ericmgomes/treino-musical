@@ -118,6 +118,7 @@ export default function App() {
   const historyRef = useRef([])
   const historyIndexRef = useRef(-1)
   const youtubeIframeRef = useRef(null)
+  const previousEmbedUrlRef = useRef('')
 
   const [intervalMs, setIntervalMs] = useState(CONFIG.intervalMs)
   const [isRunning, setIsRunning] = useState(false)
@@ -390,6 +391,28 @@ export default function App() {
   const noteVideo = CONFIG.noteVideos[noteName]
   const videoLink = noteVideo ? buildYoutubeLink(noteVideo.seconds) : CONFIG.youtubeBaseUrl
   const embedUrl = noteVideo ? buildYoutubeEmbedUrl(noteVideo.seconds) : buildYoutubeEmbedUrl(0)
+  const embedKey = `${state.row}-${state.col}-${state.region}-${noteVideo?.seconds ?? 0}`
+
+  useEffect(() => {
+    if (!isRunning) {
+      previousEmbedUrlRef.current = embedUrl
+      return
+    }
+
+    if (previousEmbedUrlRef.current && previousEmbedUrlRef.current !== embedUrl) {
+      const resumeTimeout = window.setTimeout(() => {
+        playYoutubeEmbed(youtubeIframeRef.current)
+      }, 250)
+
+      previousEmbedUrlRef.current = embedUrl
+
+      return () => {
+        window.clearTimeout(resumeTimeout)
+      }
+    }
+
+    previousEmbedUrlRef.current = embedUrl
+  }, [embedUrl, isRunning])
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.18),_transparent_24%),linear-gradient(180deg,_#0b0f14_0%,_#05070a_100%)] text-neutral-100 p-2.5 sm:p-3">
@@ -438,6 +461,7 @@ export default function App() {
                 text={noteVideo ? `${noteName} no vídeo` : 'Abrir vídeo'}
                 href={videoLink}
                 embedUrl={embedUrl}
+                embedKey={embedKey}
                 noteName={noteName}
                 iframeRef={youtubeIframeRef}
               />
@@ -548,13 +572,14 @@ function InfoCard({ label, value, accent = false }) {
   )
 }
 
-function InfoLinkCard({ label, text, href, embedUrl, noteName, iframeRef }) {
+function InfoLinkCard({ label, text, href, embedUrl, embedKey, noteName, iframeRef }) {
   return (
     <div className="rounded-[18px] border border-white/10 bg-white/[0.07] backdrop-blur-2xl p-2 shadow-[0_10px_24px_rgba(0,0,0,0.22)] h-full">
       <div className="text-[9px] uppercase tracking-[0.14em] text-neutral-400">{label}</div>
       <div className="mt-1.5 flex flex-col gap-2">
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-black/30">
           <iframe
+            key={embedKey}
             ref={iframeRef}
             title={CONFIG.tooltipText.embeddedPlayer.replace('{note}', noteName)}
             src={embedUrl}
