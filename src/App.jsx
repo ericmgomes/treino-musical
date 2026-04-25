@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Play, Square, SkipBack, SkipForward, ExternalLink, TimerReset } from 'lucide-react'
+import { Analytics } from '@vercel/analytics/react'
 import { CONFIG } from './config'
 
 const YOUTUBE_ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
@@ -559,6 +560,7 @@ export default function App() {
           </div>
         </div>
       </div>
+      <Analytics />
     </div>
   )
 }
