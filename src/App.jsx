@@ -113,12 +113,43 @@ function playYoutubeEmbed(iframe) {
   )
 }
 
+function seekYoutubeEmbed(iframe, seconds) {
+  if (!iframe?.contentWindow) {
+    return
+  }
+
+  iframe.contentWindow.postMessage(
+    JSON.stringify({
+      event: 'command',
+      func: 'seekTo',
+      args: [seconds, true]
+    }),
+    'https://www.youtube.com'
+  )
+}
+
+function queryYoutubeCurrentTime(iframe) {
+  if (!iframe?.contentWindow) {
+    return
+  }
+
+  iframe.contentWindow.postMessage(
+    JSON.stringify({
+      event: 'command',
+      func: 'getCurrentTime',
+      args: []
+    }),
+    'https://www.youtube.com'
+  )
+}
+
 export default function App() {
   const timerRef = useRef(null)
   const historyRef = useRef([])
   const historyIndexRef = useRef(-1)
   const youtubeIframeRef = useRef(null)
-  const previousEmbedUrlRef = useRef('')
+  const previousNoteNameRef = useRef('')
+  const segmentGuardIntervalRef = useRef(null)
 
   const [intervalMs, setIntervalMs] = useState(CONFIG.intervalMs)
   const [isRunning, setIsRunning] = useState(false)
@@ -215,6 +246,10 @@ export default function App() {
       }
 
       clearInterval(timerRef.current)
+
+      if (segmentGuardIntervalRef.current) {
+        clearInterval(segmentGuardIntervalRef.current)
+      }
     }
   }, [])
 
@@ -391,28 +426,87 @@ export default function App() {
   const noteVideo = CONFIG.noteVideos[noteName]
   const videoLink = noteVideo ? buildYoutubeLink(noteVideo.seconds) : CONFIG.youtubeBaseUrl
   const embedUrl = noteVideo ? buildYoutubeEmbedUrl(noteVideo.seconds) : buildYoutubeEmbedUrl(0)
-  const embedKey = `${state.row}-${state.col}-${state.region}-${noteVideo?.seconds ?? 0}`
+  const noteStartSeconds = noteVideo?.seconds ?? 0
+  const selectedIntervalSeconds = intervalMs / 1000
+  const effectiveSegmentDurationSeconds = Math.min(CONFIG.noteSegmentDurationSeconds, selectedIntervalSeconds)
+  const noteEndSeconds = noteStartSeconds + effectiveSegmentDurationSeconds
+  const embedKey = `${noteName}-${noteStartSeconds}`
 
   useEffect(() => {
     if (!isRunning) {
-      previousEmbedUrlRef.current = embedUrl
+      previousNoteNameRef.current = noteName
       return
     }
 
-    if (previousEmbedUrlRef.current && previousEmbedUrlRef.current !== embedUrl) {
+    if (previousNoteNameRef.current && previousNoteNameRef.current !== noteName) {
       const resumeTimeout = window.setTimeout(() => {
+        seekYoutubeEmbed(youtubeIframeRef.current, noteStartSeconds)
         playYoutubeEmbed(youtubeIframeRef.current)
       }, 250)
 
-      previousEmbedUrlRef.current = embedUrl
+      previousNoteNameRef.current = noteName
 
       return () => {
         window.clearTimeout(resumeTimeout)
       }
     }
 
-    previousEmbedUrlRef.current = embedUrl
-  }, [embedUrl, isRunning])
+    previousNoteNameRef.current = noteName
+  }, [isRunning, noteName, noteStartSeconds])
+
+  useEffect(() => {
+    function handleYoutubeMessage(event) {
+      if (event.origin !== 'https://www.youtube.com') {
+        return
+      }
+
+      let payload
+
+      try {
+        payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data
+      } catch {
+        return
+      }
+
+      if (typeof payload?.info !== 'number') {
+        return
+      }
+
+      if (payload.info >= noteEndSeconds) {
+        seekYoutubeEmbed(youtubeIframeRef.current, noteStartSeconds)
+
+        if (isRunning) {
+          playYoutubeEmbed(youtubeIframeRef.current)
+        }
+      }
+    }
+
+    window.addEventListener('message', handleYoutubeMessage)
+
+    return () => {
+      window.removeEventListener('message', handleYoutubeMessage)
+    }
+  }, [isRunning, noteEndSeconds, noteStartSeconds])
+
+  useEffect(() => {
+    if (segmentGuardIntervalRef.current) {
+      clearInterval(segmentGuardIntervalRef.current)
+    }
+
+    if (!isRunning) {
+      return
+    }
+
+    segmentGuardIntervalRef.current = window.setInterval(() => {
+      queryYoutubeCurrentTime(youtubeIframeRef.current)
+    }, 3000)
+
+    return () => {
+      if (segmentGuardIntervalRef.current) {
+        clearInterval(segmentGuardIntervalRef.current)
+      }
+    }
+  }, [isRunning, embedKey])
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.18),_transparent_24%),linear-gradient(180deg,_#0b0f14_0%,_#05070a_100%)] text-neutral-100 p-2.5 sm:p-3">

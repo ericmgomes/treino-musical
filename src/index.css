@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Geist Pixel';
+  src: url('./assets/fonts/GeistPixel.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -11,4 +19,5 @@ body,
 
 body {
   margin: 0;
+  font-family: 'Geist Pixel', system-ui, sans-serif;
 }

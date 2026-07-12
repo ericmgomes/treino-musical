@@ -8,17 +8,20 @@ const rowGroups = [
 ]
 
 export const CONFIG = {
-  intervalOptions: [1000, 5000, 10000, 30000, 60000, 150000, 300000, 600000, 900000],
+  intervalOptions: [1000, 3000, 5000, 10000, 15000, 30000, 60000, 150000, 300000, 600000, 900000, 1800000],
   intervalLabels: {
     1000: '1s',
+    3000: '3s',
     5000: '5s',
     10000: '10s',
+    15000: '15s',
     30000: '30s',
     60000: '1 min',
     150000: '2 min 30',
     300000: '5 min',
     600000: '10 min',
-    900000: '15 min'
+    900000: '15 min',
+    1800000: '30 min'
   },
   tooltipLabels: {
     M: 'Tríade maior',
@@ -78,5 +81,6 @@ export const CONFIG = {
     F: { seconds: 880 }
   },
   youtubeVideoId: '4y8xv8-wjpY',
+  noteSegmentDurationSeconds: 100,
   youtubeBaseUrl: 'https://www.youtube.com/watch?v=4y8xv8-wjpY'
 }
